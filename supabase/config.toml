@@ -1,0 +1,7 @@
+project_id = "gate-da-mcp"
+
+# Disable platform-level JWT verification for this Edge Function so that
+# OAuth 2.1 discovery metadata, the health check endpoint, and dual
+# JWT / API-key authentication are handled explicitly inside the function.
+[functions.gate-da-mcp]
+verify_jwt = false

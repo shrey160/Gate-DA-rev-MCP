@@ -1,0 +1,60 @@
+# Syncs Gate-DA-Revision markdown documents into Supabase Postgres (`study_docs`).
+#
+# Optional: To trigger automatically from `shrey160/Gate-DA-Revision` on push to `main`,
+# add a workflow in Gate-DA-Revision that sends a `repository_dispatch` event:
+#
+#   name: Trigger MCP Sync
+#   on:
+#     push:
+#       branches: [main]
+#       paths: ["**/*.md"]
+#   jobs:
+#     dispatch:
+#       runs-on: ubuntu-latest
+#       steps:
+#         - run: |
+#             curl -fsSL -X POST \
+#               -H "Accept: application/vnd.github+json" \
+#               -H "Authorization: Bearer ${{ secrets.MCP_SYNC_PAT }}" \
+#               https://api.github.com/repos/shrey160/Gate-DA-rev-MCP/dispatches \
+#               -d '{"event_type":"gate-da-revision-updated"}'
+#
+# Required repository secrets in Gate-DA-rev-MCP:
+#   - SUPABASE_URL
+#   - SUPABASE_SERVICE_ROLE_KEY
+
+name: Sync Study Docs to Supabase
+
+on:
+  workflow_dispatch:
+  repository_dispatch:
+    types: [gate-da-revision-updated]
+  schedule:
+    # Weekly safety sync (Sundays at 03:00 UTC)
+    - cron: "0 3 * * 0"
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout Gate-DA-rev-MCP
+        uses: actions/checkout@v4
+
+      - name: Checkout Gate-DA-Revision
+        uses: actions/checkout@v4
+        with:
+          repository: shrey160/Gate-DA-Revision
+          ref: main
+          path: revision
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Sync markdown documents to Supabase
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: node scripts/sync-docs.mjs --source ./revision
