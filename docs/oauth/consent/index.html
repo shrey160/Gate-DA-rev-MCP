@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Authorize GATE DA MCP</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #0f1117;
+      --card: #181c26;
+      --border: #2a3142;
+      --text: #e6ebf5;
+      --muted: #98a2b3;
+      --primary: #3ecf8e;
+      --primary-text: #0b1912;
+      --danger: #ef4444;
+      --input-bg: #11141c;
+    }
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg: #f5f7fb;
+        --card: #ffffff;
+        --border: #d8dee9;
+        --text: #111827;
+        --muted: #4b5563;
+        --primary: #10b981;
+        --primary-text: #ffffff;
+        --danger: #dc2626;
+        --input-bg: #f9fafb;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 1.5rem;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.5;
+    }
+    .card {
+      width: 100%;
+      max-width: 440px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.75rem;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
+    }
+    h1 {
+      margin: 0 0 0.25rem;
+      font-size: 1.25rem;
+    }
+    p.subtitle {
+      margin: 0 0 1.25rem;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+    .field {
+      margin-bottom: 0.9rem;
+    }
+    label {
+      display: block;
+      margin-bottom: 0.35rem;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    input {
+      width: 100%;
+      padding: 0.65rem 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--input-bg);
+      color: var(--text);
+      font-size: 0.92rem;
+    }
+    input:focus {
+      outline: 2px solid var(--primary);
+      outline-offset: 1px;
+    }
+    .row {
+      display: flex;
+      gap: 0.6rem;
+      margin-top: 1rem;
+    }
+    button {
+      flex: 1;
+      padding: 0.68rem 1rem;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: var(--primary-text);
+    }
+    .btn-secondary {
+      background: transparent;
+      color: var(--text);
+      border-color: var(--border);
+    }
+    .btn-danger {
+      background: transparent;
+      color: var(--danger);
+      border-color: var(--danger);
+    }
+    .meta {
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.85rem 1rem;
+      font-size: 0.86rem;
+      margin-bottom: 1rem;
+      word-break: break-word;
+    }
+    .meta dt {
+      color: var(--muted);
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-top: 0.55rem;
+    }
+    .meta dt:first-child { margin-top: 0; }
+    .meta dd { margin: 0.15rem 0 0; font-weight: 500; }
+    .alert {
+      padding: 0.65rem 0.85rem;
+      border-radius: 8px;
+      font-size: 0.86rem;
+      margin-bottom: 1rem;
+      border: 1px solid var(--danger);
+      color: var(--danger);
+      background: rgba(239, 68, 68, 0.08);
+    }
+    .status {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-bottom: 0.75rem;
+    }
+    .footer-links {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 1.15rem;
+      padding-top: 0.85rem;
+      border-top: 1px solid var(--border);
+      font-size: 0.8rem;
+    }
+    .link-btn {
+      flex: initial;
+      padding: 0;
+      border: none;
+      background: none;
+      color: var(--muted);
+      font-size: 0.8rem;
+      font-weight: 500;
+      text-decoration: underline;
+    }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <h1>GATE DA 2027 MCP</h1>
+    <p class="subtitle">OAuth 2.1 Authorization &amp; Consent</p>
+
+    <div id="error-box" class="alert hidden" role="alert"></div>
+    <p id="status-text" class="status">Initializing…</p>
+
+    <!-- Step 1: One-time Supabase Project Config (stored only in your browser localStorage) -->
+    <form id="config-form" class="hidden">
+      <p class="subtitle" style="margin-bottom: 0.9rem;">
+        Enter your Supabase project details once. They are saved only in this browser's local storage.
+      </p>
+      <div class="field">
+        <label for="supabase-url">Supabase Project URL</label>
+        <input id="supabase-url" type="url" placeholder="https://your-project-ref.supabase.co" required />
+      </div>
+      <div class="field">
+        <label for="supabase-key">Publishable / Anon Key</label>
+        <input id="supabase-key" type="text" placeholder="sb_publishable_... or anon JWT" required autocomplete="off" />
+      </div>
+      <div class="row">
+        <button type="submit" class="btn-primary">Save &amp; Continue</button>
+      </div>
+    </form>
+
+    <!-- Step 2: Supabase Auth Sign-In -->
+    <form id="login-form" class="hidden">
+      <div class="field">
+        <label for="email">Email</label>
+        <input id="email" type="email" placeholder="you@example.com" required autocomplete="email" />
+      </div>
+      <div class="field">
+        <label for="password">Password</label>
+        <input id="password" type="password" required autocomplete="current-password" />
+      </div>
+      <div class="row">
+        <button id="login-btn" type="submit" class="btn-primary">Sign In</button>
+      </div>
+    </form>
+
+    <!-- Step 3: OAuth Consent Details -->
+    <section id="consent-section" class="hidden">
+      <dl class="meta">
+        <dt>Signed in as</dt>
+        <dd id="user-email"></dd>
+        <dt>Requesting App</dt>
+        <dd id="client-name"></dd>
+        <dt>Redirect URI</dt>
+        <dd id="redirect-uri"></dd>
+        <dt>Requested Scopes</dt>
+        <dd id="scopes"></dd>
+      </dl>
+      <div class="row">
+        <button id="deny-btn" type="button" class="btn-danger">Deny</button>
+        <button id="approve-btn" type="button" class="btn-primary">Approve</button>
+      </div>
+    </section>
+
+    <div class="footer-links">
+      <button id="change-config-btn" type="button" class="link-btn">Change Supabase Config</button>
+      <button id="signout-btn" type="button" class="link-btn hidden">Sign Out</button>
+    </div>
+  </main>
+
+  <script type="module">
+    import { createClient } from "https://esm.sh/@supabase/supabase-js@2.121.0";
+
+    const STORAGE_URL_KEY = "gate_da_supabase_url";
+    const STORAGE_KEY_KEY = "gate_da_supabase_key";
+
+    const params = new URLSearchParams(window.location.search);
+    const authorizationId = params.get("authorization_id")?.trim() || "";
+
+    const errorBox = document.getElementById("error-box");
+    const statusText = document.getElementById("status-text");
+    const configForm = document.getElementById("config-form");
+    const loginForm = document.getElementById("login-form");
+    const consentSection = document.getElementById("consent-section");
+    const changeConfigBtn = document.getElementById("change-config-btn");
+    const signOutBtn = document.getElementById("signout-btn");
+    const approveBtn = document.getElementById("approve-btn");
+    const denyBtn = document.getElementById("deny-btn");
+
+    let supabase = null;
+
+    function showError(message) {
+      if (!message) {
+        errorBox.textContent = "";
+        errorBox.classList.add("hidden");
+        return;
+      }
+      errorBox.textContent = message;
+      errorBox.classList.remove("hidden");
+    }
+
+    function setView(view, statusMessage = "") {
+      configForm.classList.toggle("hidden", view !== "config");
+      loginForm.classList.toggle("hidden", view !== "login");
+      consentSection.classList.toggle("hidden", view !== "consent");
+      statusText.textContent = statusMessage;
+      statusText.classList.toggle("hidden", !statusMessage);
+    }
+
+    function getSavedConfig() {
+      const url = (localStorage.getItem(STORAGE_URL_KEY) || "").trim().replace(/\/+$/, "");
+      const key = (localStorage.getItem(STORAGE_KEY_KEY) || "").trim();
+      return url && key ? { url, key } : null;
+    }
+
+    function initClient(config) {
+      supabase = createClient(config.url, config.key, {
+        auth: {
+          persistSession: true,
+          autoRefreshToken: true,
+        },
+      });
+    }
+
+    async function loadConsentFlow() {
+      showError("");
+      const { data: sessionData, error: sessionErr } = await supabase.auth.getSession();
+      if (sessionErr) {
+        showError(sessionErr.message);
+      }
+
+      const session = sessionData?.session;
+      signOutBtn.classList.toggle("hidden", !session);
+
+      if (!session) {
+        setView("login", "Sign in with your Supabase Auth account to continue.");
+        return;
+      }
+
+      if (!authorizationId) {
+        setView(
+          "none",
+          `Signed in as ${session.user.email}. Missing ?authorization_id=... query parameter — start the connection from your MCP client (e.g. Gemini).`,
+        );
+        return;
+      }
+
+      setView("none", "Loading authorization request…");
+      const { data, error } = await supabase.auth.oauth.getAuthorizationDetails(authorizationId);
+
+      if (error) {
+        setView("none", "");
+        showError(`Failed to load authorization request: ${error.message}`);
+        return;
+      }
+
+      if (data && data.redirect_url && !("authorization_id" in data)) {
+        setView("none", "Already authorized — redirecting back to your app…");
+        window.location.href = data.redirect_url;
+        return;
+      }
+
+      document.getElementById("user-email").textContent = session.user.email || session.user.id;
+      document.getElementById("client-name").textContent = data?.client?.name || data?.client?.id || "MCP Client";
+      document.getElementById("redirect-uri").textContent = data?.redirect_uri || "(provided by client)";
+      const scopeValue = data?.scope ?? data?.scopes;
+      document.getElementById("scopes").textContent = Array.isArray(scopeValue)
+        ? scopeValue.join(" ")
+        : (scopeValue || "default");
+
+      setView("consent", "Review the access request below:");
+    }
+
+    async function handleDecision(action) {
+      showError("");
+      approveBtn.disabled = true;
+      denyBtn.disabled = true;
+      try {
+        const result = action === "approve"
+          ? await supabase.auth.oauth.approveAuthorization(authorizationId)
+          : await supabase.auth.oauth.denyAuthorization(authorizationId);
+
+        if (result.error) {
+          showError(result.error.message);
+          approveBtn.disabled = false;
+          denyBtn.disabled = false;
+          return;
+        }
+
+        const redirectUrl = result.data?.redirect_url;
+        if (!redirectUrl) {
+          showError("No redirect_url returned by Supabase Auth.");
+          approveBtn.disabled = false;
+          denyBtn.disabled = false;
+          return;
+        }
+
+        setView("none", action === "approve" ? "Approved — redirecting…" : "Denied — redirecting…");
+        window.location.href = redirectUrl;
+      } catch (err) {
+        showError(err instanceof Error ? err.message : String(err));
+        approveBtn.disabled = false;
+        denyBtn.disabled = false;
+      }
+    }
+
+    configForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      showError("");
+      const url = document.getElementById("supabase-url").value.trim().replace(/\/+$/, "");
+      const key = document.getElementById("supabase-key").value.trim();
+      if (!url.startsWith("https://")) {
+        showError("Supabase Project URL must start with https://");
+        return;
+      }
+      localStorage.setItem(STORAGE_URL_KEY, url);
+      localStorage.setItem(STORAGE_KEY_KEY, key);
+      initClient({ url, key });
+      await loadConsentFlow();
+    });
+
+    loginForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      showError("");
+      const btn = document.getElementById("login-btn");
+      btn.disabled = true;
+      try {
+        const email = document.getElementById("email").value.trim();
+        const password = document.getElementById("password").value;
+        const { error } = await supabase.auth.signInWithPassword({ email, password });
+        if (error) {
+          showError(error.message);
+          btn.disabled = false;
+          return;
+        }
+        await loadConsentFlow();
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    approveBtn.addEventListener("click", () => handleDecision("approve"));
+    denyBtn.addEventListener("click", () => handleDecision("deny"));
+
+    changeConfigBtn.addEventListener("click", () => {
+      const saved = getSavedConfig();
+      if (saved) {
+        document.getElementById("supabase-url").value = saved.url;
+        document.getElementById("supabase-key").value = saved.key;
+      }
+      showError("");
+      setView("config", "");
+    });
+
+    signOutBtn.addEventListener("click", async () => {
+      if (supabase) {
+        await supabase.auth.signOut();
+      }
+      signOutBtn.classList.add("hidden");
+      setView("login", "Signed out. Sign in again to continue.");
+    });
+
+    const savedConfig = getSavedConfig();
+    if (!savedConfig) {
+      setView("config", "");
+    } else {
+      initClient(savedConfig);
+      await loadConsentFlow();
+    }
+  </script>
+</body>
+</html>
