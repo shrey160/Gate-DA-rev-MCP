@@ -22,12 +22,20 @@ function timingSafeEqual(a: string, b: string): boolean {
 }
 
 export function getOriginUrl(req: Request): string {
+  const supabaseUrl = Deno.env.get("SUPABASE_URL")?.trim().replace(/\/$/, "");
+  if (supabaseUrl && supabaseUrl.startsWith("https://")) {
+    return new URL(supabaseUrl).origin;
+  }
   const forwardedProto = req.headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
   const forwardedHost = req.headers.get("x-forwarded-host")?.split(",")[0]?.trim();
   if (forwardedProto && forwardedHost) {
     return `${forwardedProto}://${forwardedHost}`;
   }
-  return new URL(req.url).origin;
+  const parsed = new URL(req.url);
+  if (parsed.hostname !== "localhost" && parsed.hostname !== "127.0.0.1") {
+    return `https://${parsed.host}`;
+  }
+  return parsed.origin;
 }
 
 export function getProtectedResourceMetadata(req: Request) {
